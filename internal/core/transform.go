@@ -11,9 +11,22 @@ import (
 )
 
 func verifySelected(a *archive, mode Mode) error {
+	return verifyWithLog(a, mode, nil)
+}
+
+func verifyWithLog(a *archive, mode Mode, logger Logger) error {
 	verification, err := verifyArchive(a)
 	if err != nil {
 		return fmt.Errorf("%w: %v", ErrUnverifiedInput, err)
+	}
+	if logger != nil {
+		LogPrintln(logger, "start check apk signature mode...")
+		v1Verified := verification != nil && verification.V1Verified
+		v2Verified := verification != nil && verification.V2Verified
+		v3Verified := verification != nil && (verification.V3Verified || verification.V31Verified)
+		LogPrintf(logger, "Verified using v1 scheme (JAR signing): %t\n", v1Verified)
+		LogPrintf(logger, "Verified using v2 scheme (APK Signature Scheme v2): %t\n", v2Verified)
+		LogPrintf(logger, "Verified using v3 scheme (APK Signature Scheme v3): %t\n", v3Verified)
 	}
 	switch mode {
 	case ModeV1:
@@ -28,7 +41,7 @@ func verifySelected(a *archive, mode Mode) error {
 		if hasPairID(a, apksigblock.IDV3Signature) && !verification.V3Verified {
 			return fmt.Errorf("%w: V3 signature", ErrUnverifiedInput)
 		}
-		if !hasV3 && hasV2 && !verification.V2Verified {
+		if hasV2 && !verification.V2Verified {
 			return fmt.Errorf("%w: V2 signature", ErrUnverifiedInput)
 		}
 		if !hasV2 && !hasV3 {
@@ -121,16 +134,6 @@ func RemoveChannel(r io.ReaderAt, size int64, w io.Writer, opts TransformOptions
 		return err
 	}
 	logger := CurrentLogger(opts.Logger)
-	if logger != nil && opts.VerifyInput {
-		LogPrintln(logger, "start check apk signature mode...")
-		verification, _ := verifyArchive(a)
-		v1Verified := verification != nil && verification.V1Verified
-		v2Verified := verification != nil && verification.V2Verified
-		v3Verified := verification != nil && (verification.V3Verified || verification.V31Verified)
-		LogPrintf(logger, "Verified using v1 scheme (JAR signing): %t\n", v1Verified)
-		LogPrintf(logger, "Verified using v2 scheme (APK Signature Scheme v2): %t\n", v2Verified)
-		LogPrintf(logger, "Verified using v3 scheme (APK Signature Scheme v3): %t\n", v3Verified)
-	}
 	apkPath := opts.ApkPath
 	if apkPath == "" {
 		apkPath = readerPath(r)
@@ -162,7 +165,7 @@ func RemoveChannel(r io.ReaderAt, size int64, w io.Writer, opts TransformOptions
 		return err
 	}
 	if opts.VerifyInput {
-		if err := verifySelected(a, mode); err != nil {
+		if err := verifyWithLog(a, mode, logger); err != nil {
 			return err
 		}
 	}
