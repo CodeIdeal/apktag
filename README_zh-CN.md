@@ -107,3 +107,13 @@ go test -tags=interop ./internal/core -run TestInterop -count=1 -v -timeout=20m
 ```
 
 设置 `APKSIGNER` 可额外执行独立签名校验；设置 `INTEROP_ARTIFACT_DIR` 可保留失败用例的文件和命令日志。参考 JAR 仅用于测试，不会下载或提交到仓库。
+
+## 发布前准备与验证
+
+调用 `PrepareChannel(r, size, w, opts)` 验证已签名的基础 APK 并写入独立渠道包。关闭输出文件后，可用 `VerifyChannel(r, size, opts)` 只读验证落盘结果。每次调用只解析和验签一次。调用方负责清理文件。两个接口仅使用 `ChannelOptions.Logger`，为空时保持静默。
+
+- `ChannelOptions.Channel` 是完整渠道字符串。默认 BlockID 使用 VasDolly。Walle 读取 JSON 的 channel 字段，自定义 ID 使用原始字符串。
+- auto 在有 V2/V3 签名时优先使用 Signing Block。显式模式在复用时同样生效。Walle 和自定义 ID 要求现代签名。
+- 唯一渠道完全匹配时原样复制并设置 `ChannelResult.Reused`。使用 `errors.Is` 区分 `ErrChannelMismatch`、`ErrChannelConflict` 和 `ErrChannelModeMismatch`。
+- `Replace` 允许准备阶段替换 VasDolly、Walle 和指定的自定义 ID，保留未知记录。移除现代签名覆盖的 ZIP 渠道注释会破坏签名，接口会拒绝此操作。验证始终要求精确匹配。
+- 所有已存在的现代签名方案均须验证通过。即使 V3 有效，V2 损坏也会导致验证失败。

@@ -109,3 +109,13 @@ go test -tags=interop ./internal/core -run TestInterop -count=1 -v -timeout=20m
 ```
 
 Set `APKSIGNER` to an `apksigner` executable for an additional independent signature check. Set `INTEROP_ARTIFACT_DIR` to retain files and command logs from failed cases. The reference JARs are test-only dependencies and are never downloaded or committed.
+
+## Preparing an APK for distribution
+
+Use `PrepareChannel(r, size, w, opts)` to verify a signed base APK and write an independent output. Close the output, then call `VerifyChannel(r, size, opts)` on the saved bytes. Each operation parses and verifies the APK once. The caller owns file cleanup. These APIs use only `ChannelOptions.Logger` and stay silent when it is nil.
+
+- Set `ChannelOptions.Channel` to the complete channel string. The default BlockID selects VasDolly. Walle decodes its JSON channel field. Custom IDs store raw strings.
+- Auto selects the modern Signing Block whenever a V2/V3 signature is present. Explicit modes also apply to reuse. Walle and custom IDs require modern signatures.
+- A single exact match copies the input unchanged and sets `ChannelResult.Reused`. Mismatches return `ErrChannelMismatch`, `ErrChannelConflict` or `ErrChannelModeMismatch`. Use `errors.Is` to classify them.
+- `Replace` allows preparation to replace VasDolly, Walle and the requested custom ID, preserving unknown pairs. Removing a signed ZIP comment from a modern APK would invalidate the signature and is rejected. Verification always checks exact agreement.
+- All present modern signature schemes must pass verification. A valid V3 signature cannot mask a damaged V2 signature.
