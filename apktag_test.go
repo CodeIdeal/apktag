@@ -228,3 +228,19 @@ func TestLibraryLoggingBatchPackFilesWithEmbeddedLogger(t *testing.T) {
 		t.Fatalf("embedded logger in TransformOptions was not honored, logs: %s", logs)
 	}
 }
+
+func TestStrictChannelFacadeRejectsUnsignedInput(t *testing.T) {
+	data := makeTestAPK(t)
+	var out, logs bytes.Buffer
+	apktag.SetOutput(&logs)
+	defer apktag.SetLogger(nil)
+	opts := apktag.ChannelOptions{Channel: "test"}
+	_, err := apktag.PrepareChannel(bytes.NewReader(data), int64(len(data)), &out, opts)
+	if !errors.Is(err, apktag.ErrUnverifiedInput) || out.Len() != 0 {
+		t.Fatalf("prepare: %v, wrote %d", err, out.Len())
+	}
+	_, err = apktag.VerifyChannel(bytes.NewReader(data), int64(len(data)), opts)
+	if !errors.Is(err, apktag.ErrUnverifiedInput) || logs.Len() != 0 {
+		t.Fatalf("check: %v, global logs: %s", err, &logs)
+	}
+}

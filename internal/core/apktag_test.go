@@ -731,6 +731,9 @@ func makeV1SignedAPK(t *testing.T) []byte {
 }
 
 func makeModernSignedAPK(t *testing.T, v3, v31 bool) []byte {
+	return signModern(t, makeZIP(t, ""), v3, v31)
+}
+func signModern(t *testing.T, base []byte, v3, v31 bool) []byte {
 	t.Helper()
 	algorithm, ok := algo.ByID(algo.SigRSAPKCS1SHA256)
 	if !ok {
@@ -750,7 +753,7 @@ func makeModernSignedAPK(t *testing.T, v3, v31 bool) []byte {
 		t.Fatal(err)
 	}
 	writer := &apkwriter.SignedAPKWriter{
-		Src: datasource.NewBytes(makeZIP(t, "")),
+		Src: datasource.NewBytes(base),
 		Signers: []*signer.SignerConfig{{
 			PrivateKey: key,
 			Certs:      []*x509.Certificate{certificate},

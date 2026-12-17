@@ -3,9 +3,10 @@ package core
 import (
 	"bytes"
 	"errors"
-	"github.com/agusibrahim/apksig-go/pkg/apksigblock"
 	"io"
 	"testing"
+
+	"github.com/agusibrahim/apksig-go/pkg/apksigblock"
 )
 
 func TestBrokenV2WithValidV3(t *testing.T) {
@@ -17,6 +18,9 @@ func TestBrokenV2WithValidV3(t *testing.T) {
 	for _, p := range a.block.Pairs {
 		if p.ID == apksigblock.IDV2Signature {
 			i := bytes.Index(data, p.Value)
+			if i < 0 {
+				t.Fatal("V2 pair missing")
+			}
 			data[i+len(p.Value)-1] ^= 1
 		}
 	}

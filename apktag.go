@@ -103,3 +103,28 @@ func SetLogger(l Logger) {
 func SetOutput(w io.Writer) {
 	core.SetOutput(w)
 }
+
+// ChannelOptions selects a channel and storage mode. Replace applies only to
+// PrepareChannel. A nil Logger is silent regardless of the global logger.
+type ChannelOptions = core.ChannelOptions
+
+// ChannelResult describes the channel and its actual storage scheme.
+type ChannelResult = core.ChannelResult
+
+var (
+	ErrChannelMismatch     = core.ErrChannelMismatch
+	ErrChannelConflict     = core.ErrChannelConflict
+	ErrChannelModeMismatch = core.ErrChannelModeMismatch
+)
+
+// PrepareChannel writes a verified input's channel variant, copying matching
+// inputs unchanged by default. The caller owns the output and its cleanup.
+func PrepareChannel(r io.ReaderAt, size int64, w io.Writer, opts ChannelOptions) (ChannelResult, error) {
+	return core.PrepareChannel(r, size, w, opts)
+}
+
+// VerifyChannel verifies signatures and requires a single exact channel at
+// the selected location. It never modifies the input.
+func VerifyChannel(r io.ReaderAt, size int64, opts ChannelOptions) (ChannelResult, error) {
+	return core.VerifyChannel(r, size, opts)
+}
